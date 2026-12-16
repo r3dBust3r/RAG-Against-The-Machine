@@ -1,0 +1,20 @@
+[project]
+name = "rag-against-the-machine"
+version = "0.1.0"
+description = "rag against the machine"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.14.4",
+    "tqdm>=4.70.2",
+]
+
+[project.scripts]
+rag-against-the-machine = "rag_against_the_machine:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+package = false
