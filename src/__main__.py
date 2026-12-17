@@ -1,23 +1,43 @@
+from typing import List
 from pydantic import BaseModel
 import json
 import os
+import re
 
 
+# Subject Modesl
 class MinimalSource(BaseModel):
     file_path: str
     first_character_index: int
     last_character_index: int
+# Subject Modesl
+
+
+# My Custom Models
+class ChunkModel(BaseModel):
+    chunk_id: int
+    first_character_index: int
+    last_character_index: int
+
+
+class DocumentModel(BaseModel):
+    doc_id: int
+    file_path: str
+    chunks: List[ChunkModel]
+# My Custom Models
 
 
 class Chunker:
     def __init__(self, chunk_size):
         self.chunk_size = chunk_size
-        self.chunks = []
+        self.chunk_id = 1
+        self.doc_id = 1
+        self.documents = []
 
 
     def __chunk_text(self, f_path):
         start = 0
-
+        chunks = []
         try:
             with open(f_path, 'r') as f:
                 f_content = f.read()
@@ -25,24 +45,46 @@ class Chunker:
                 chunk = f_content[start: start + self.chunk_size]
 
                 while chunk:
-                    self.chunks.append(
-                        MinimalSource(
-                        file_path=f_path,
-                        first_character_index=start,
-                        last_character_index=start + len(chunk),
+                    chunks.append(
+                        ChunkModel(
+                            chunk_id=self.chunk_id,
+                            first_character_index=start,
+                            last_character_index=start + len(chunk),
                         )
                     )
 
                     start += self.chunk_size
 
                     chunk = f_content[start: start + self.chunk_size]
+                    self.chunk_id += 1
+
+
+                self.documents.append(
+                    DocumentModel(
+                        doc_id=self.doc_id,
+                        file_path=f_path,
+                        chunks=chunks
+                    )
+                )
+
+                self.doc_id += 1
 
         except Exception as e:
             raise ValueError(f'coudn\'t chunk {f_path}: {e}')
 
 
+
     def __chunk_code(self, f_path):
         ...
+
+
+    def __save_documents(self):
+        documents_json = [d.model_dump() for d in self.documents]
+        save_dir = 'data/processed'
+        os.makedirs(save_dir, exist_ok=True)
+
+        with open(os.path.join(save_dir, 'documents.json'), 'w') as f:
+            json.dump(documents_json, f, indent=4)
 
 
     def chunk_all(self):
@@ -57,14 +99,7 @@ class Chunker:
                 elif e_ext in ['txt', 'md']:
                     self.__chunk_text(f_path)
 
-
-        json_chunks = [c.model_dump() for c in self.chunks]
-
-        os.makedirs('data/processed', exist_ok=True)
-
-        with open('data/processed/chunks.json', 'w') as f:
-            json.dump(json_chunks, f, indent=4)
-
+        self.__save_documents()
 
 
 
