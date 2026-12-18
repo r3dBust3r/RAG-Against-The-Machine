@@ -28,8 +28,9 @@ class DocumentModel(BaseModel):
 
 
 class Chunker:
-    def __init__(self, chunk_size):
+    def __init__(self, chunk_size, save_dir):
         self.chunk_size = chunk_size
+        self.save_dir = save_dir
         self.chunk_id = 1
         self.doc_id = 1
         self.documents = []
@@ -80,15 +81,14 @@ class Chunker:
 
     def __save_documents(self):
         documents_json = [d.model_dump() for d in self.documents]
-        save_dir = 'data/processed'
-        os.makedirs(save_dir, exist_ok=True)
+        os.makedirs(self.save_dir, exist_ok=True)
 
-        with open(os.path.join(save_dir, 'documents.json'), 'w') as f:
+        with open(os.path.join(self.save_dir, 'documents.json'), 'w') as f:
             json.dump(documents_json, f, indent=4)
 
 
     def chunk_all(self):
-        for root, _, files in os.walk('data/raw/'):
+        for root, _, files in os.walk('mydata/raw/'):
             for f in files:
                 f_path = os.path.join(root, f)
                 e_ext = f_path.split('.')[-1]
@@ -103,9 +103,118 @@ class Chunker:
 
 
 
+class Indexer:
+    def __init__(self, save_dir):
+        self.documents_file = os.path.join(save_dir, 'documents.json')
+        self.tokens_file = os.path.join(save_dir, 'tokens.json')
+        self.other_stats_file = os.path.join(save_dir, 'other_stats.json')
+
+        self.token_id = 1
+        self.tokens = {}
+        self.dl = {}
+        self.avgdl = 0
+        self.nof_chks = 0
+        self.nof_docs = 0
+
+
+    def __save_json(self, file_path, content):
+        try:
+            with open(file_path, 'w') as f:
+                json.dump(content, f, indent=4)
+
+        except Exception as e:
+            raise ValueError(f'coudn\'t save to {file_path}: {e}')
+
+
+    def load_chunks(self):
+        documents = []
+
+        with open(self.documents_file, 'r') as f:
+            documents = json.load(f)
+
+        documents = [DocumentModel(**d) for d in documents]
+
+        self.nof_docs = len(documents)
+
+
+        for d in documents:
+            with open(d.file_path, 'r') as f:
+                d_content = f.read().lower()
+
+                for c in d.chunks:
+                    self.nof_chks += 1
+
+                    c_content = d_content[c.first_character_index:c.last_character_index]
+                    c_tokens = re.split(r'[\s~!@#$%^&*()_={}/\[\]?.,:-]', c_content)
+                    c_tokens = [t for t in c_tokens if t]
+
+
+                    # DL
+                    self.dl[c.chunk_id] = len(c_tokens)
+
+
+                    for token in c_tokens:
+                        if token not in self.tokens:
+                            self.tokens[token] = {
+                                "id": self.token_id,
+                                "df": 0,
+                                "tf": {}
+                            }
+                            self.token_id += 1
+
+
+                    # DF
+                    for token in self.tokens:
+                        if token in c_tokens:
+                            self.tokens[token]['df'] += 1
+
+
+                    # TF
+                    for token in self.tokens:
+                        token_tf = c_tokens.count(token)
+                        if token_tf:
+                            self.tokens[token]['tf'][c.chunk_id] = token_tf
+                        
+
+        # AVGDL
+        self.avgdl = sum([dl for dl in self.dl.values()]) / self.nof_chks
+
+
+
+        stats = {
+            'dl': self.dl,
+            'avgdl': self.avgdl,
+            'n_of_chks': self.nof_chks,
+            'n_of_docs': self.nof_docs
+        }
+
+        self.__save_json(self.tokens_file, self.tokens)
+        self.__save_json(self.other_stats_file, stats)
+
+
+        # print(f'[*] processed {self.nof_docs} documents')
+        # print(f'[*] generated {self.nof_chks} chunks')
+        # print(f'[*] generated {len(self.tokens)} tokens')
+        # print(f'[*] AVGDL: {self.avgdl}')
+
+
+        # TODO: [+] DL: chunk length (length of tokens in the chunk)
+        # TODO: [+] AVGDL: avg chunk length (sum of all devided by total of chuns)
+        # TODO: [+] TF: term frequency (how many times the term appeared in the chunk)
+        # TODO: [+] DF: document frequency (in how many chunks the term appreared)
+        # TODO: [ ] IDF: inversed document frequency (calculated from the above)
+
+
+
+
 def main():
-    chunker = Chunker(2000)
+    save_dir = 'mydata/processed'
+
+    chunker = Chunker(500, save_dir)
     chunker.chunk_all()
+
+    indexer = Indexer(save_dir)
+    indexer.load_chunks()
 
 
 if __name__ == '__main__':

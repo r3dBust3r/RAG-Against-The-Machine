@@ -13,3 +13,4 @@ wheels/
 # Project files/dirs
 data/raw
 data/processed
+mydata/
