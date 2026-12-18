@@ -1,5 +1,6 @@
 from typing import List
 from pydantic import BaseModel
+from math import log
 import json
 import os
 import re
@@ -117,7 +118,8 @@ class Indexer:
         self.nof_docs = 0
 
 
-    def __save_json(self, file_path, content):
+    @staticmethod
+    def __save_json(file_path, content):
         try:
             with open(file_path, 'w') as f:
                 json.dump(content, f, indent=4)
@@ -135,6 +137,7 @@ class Indexer:
         documents = [DocumentModel(**d) for d in documents]
 
         self.nof_docs = len(documents)
+        self.nof_chks = sum([len(d.chunks) for d in documents])
 
 
         for d in documents:
@@ -142,8 +145,6 @@ class Indexer:
                 d_content = f.read().lower()
 
                 for c in d.chunks:
-                    self.nof_chks += 1
-
                     c_content = d_content[c.first_character_index:c.last_character_index]
                     c_tokens = re.split(r'[\s~!@#$%^&*()_={}/\[\]?.,:-]', c_content)
                     c_tokens = [t for t in c_tokens if t]
@@ -158,7 +159,8 @@ class Indexer:
                             self.tokens[token] = {
                                 "id": self.token_id,
                                 "df": 0,
-                                "tf": {}
+                                "tf": {},
+                                "idf": 0.0
                             }
                             self.token_id += 1
 
@@ -174,7 +176,15 @@ class Indexer:
                         token_tf = c_tokens.count(token)
                         if token_tf:
                             self.tokens[token]['tf'][c.chunk_id] = token_tf
-                        
+
+
+        # IDF
+        N = self.nof_chks
+        for token in self.tokens:
+            df = self.tokens[token]["df"]
+            idf = log(1 + (N - df + 0.5) / (df + 0.5))
+            self.tokens[token]['idf'] = idf
+
 
         # AVGDL
         self.avgdl = sum([dl for dl in self.dl.values()]) / self.nof_chks
