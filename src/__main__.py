@@ -281,6 +281,9 @@ class BM25:
         # related chunks IDs
         related_chunks_ids = []
 
+        # keep the tokens available only, ignore unindexed ones
+        query_tokens = [token for token in query_tokens if token in self.tokens]
+
         for token in query_tokens:
             related_chunks_ids.extend(
                 self.query_tokens[token]['tf'].keys()
@@ -370,15 +373,17 @@ def main():
 
     bm25 = BM25(save_dir, tokenizer)
 
-    query = 'python is a programming language'
+    query = 'the best way to learn python'
     tokens = bm25.tokenize(query)
 
     condidate_chunks = bm25.filter_condidate_chunks(tokens)
     scores = bm25.calc_scores(condidate_chunks, 5)
 
 
-    for cid, s in scores:
-        print(f'score of {cid} is: {s}')
+    print('=' * 42)
+    print(' RESULTS WHEN K=5')
+    print('=' * 42)
+    for cid, score in scores: print(f' # SCORE OF {cid} \t-> \t{score}')
 
 
 
