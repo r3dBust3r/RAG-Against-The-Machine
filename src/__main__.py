@@ -103,12 +103,23 @@ class Chunker:
         self.__save_documents()
 
 
+class Tokenizer:
+    def __init__(self):
+        pass
+
+    def tokenize(self, content: str):
+        tokens = re.split(r'[\s~!@#$%^&*()_={}/\[\]?.,;:-]', content)
+        tokens = [t for t in tokens if t]
+        return tokens
+
+
 
 class Indexer:
-    def __init__(self, save_dir):
+    def __init__(self, save_dir, tokenizer):
         self.documents_file = os.path.join(save_dir, 'documents.json')
         self.tokens_file = os.path.join(save_dir, 'tokens.json')
         self.other_stats_file = os.path.join(save_dir, 'other_stats.json')
+        self.tokenizer = tokenizer
 
         self.token_id = 1
         self.tokens = {}
@@ -146,9 +157,7 @@ class Indexer:
 
                 for c in d.chunks:
                     c_content = d_content[c.first_character_index:c.last_character_index]
-                    c_tokens = re.split(r'[\s~!@#$%^&*()_={}/\[\]?.,:-]', c_content)
-                    c_tokens = [t for t in c_tokens if t]
-
+                    c_tokens = self.tokenizer.tokenize(c_content)
 
                     # DL
                     self.dl[c.chunk_id] = len(c_tokens)
@@ -212,9 +221,140 @@ class Indexer:
         # TODO: [+] AVGDL: avg chunk length (sum of all devided by total of chuns)
         # TODO: [+] TF: term frequency (how many times the term appeared in the chunk)
         # TODO: [+] DF: document frequency (in how many chunks the term appreared)
-        # TODO: [ ] IDF: inversed document frequency (calculated from the above)
+        # TODO: [+] IDF: inversed document frequency (calculated from the above)
 
 
+
+
+class BM25:
+    # TODO [+] 1. Tokenize the user's search query.
+    # TODO [+] 2. Retrieve candidate chunks using the query tokens.
+    # TODO [ ] 3. Calculate a BM25 score for each candidate chunk.
+    # TODO [ ] 4. Rank chunks by score.
+    # TODO [ ] 5. Return the most relevant chunks.
+
+    def __init__(self, save_dir, tokenizer):
+        self.save_dir = save_dir
+        self.tokenizer = tokenizer
+        self.tokens = {}
+        self.query_tokens = {}
+        self.documents = []
+        self.other_stats = {}
+
+        self.documents_file = os.path.join(self.save_dir, 'documents.json')
+        self.tokens_file = os.path.join(self.save_dir, 'tokens.json')
+        self.other_stats_file = os.path.join(self.save_dir, 'other_stats.json')
+
+        self.__load_documents()
+        self.__load_tokens()
+        self.__load_other_stats()
+
+
+    def __load_documents(self):
+        with open(self.documents_file, 'r') as f:
+            self.documents = json.load(f)
+            self.documents = [DocumentModel(**d) for d in self.documents]
+
+
+    def __load_tokens(self):
+        with open(self.tokens_file) as f:
+            self.tokens = json.load(f)
+
+
+    def __load_other_stats(self):
+        with open(self.other_stats_file) as f:
+            self.other_stats = json.load(f)
+
+
+    def tokenize(self, query):
+        q_tokens = self.tokenizer.tokenize(query)
+        return q_tokens
+
+
+    def filter_condidate_chunks(self, query_tokens):
+        # filter related tokens to the query from tokens.json
+        self.query_tokens = {
+            token: metadata for token, metadata in self.tokens.items()
+            if token in query_tokens
+        }
+
+        # related chunks IDs
+        related_chunks_ids = []
+
+        for token in query_tokens:
+            related_chunks_ids.extend(
+                self.query_tokens[token]['tf'].keys()
+            )
+
+        related_chunks_ids = [int(n) for n in related_chunks_ids]
+        related_chunks_ids = sorted(set(related_chunks_ids))
+
+
+
+        # match related chunks IDs to the acual sources
+        related_chunks_sources = {}
+
+        for d in self.documents:
+            for c in d.chunks:
+                if c.chunk_id in related_chunks_ids:
+                    if d.file_path not in related_chunks_sources:
+                        related_chunks_sources[d.file_path] = [c]
+                    else:
+                        related_chunks_sources[d.file_path].append(c)
+
+
+        return related_chunks_sources
+
+
+    # BM25 score calculator
+    def calc_scores(self, condidate_chunks, top_k):
+        self.scores = []
+        tokens = self.query_tokens.keys()
+        for doc, chunks in condidate_chunks.items():
+            doc_content = ''
+            with open(doc, 'r') as f:
+                doc_content = f.read()
+
+            for c in chunks:
+                chunk_score = 0
+                chunk_id = c.chunk_id
+                chunk_content = doc_content[c.first_character_index:c.last_character_index]
+                chunk_tokens = self.tokenize(chunk_content)
+
+                for query_token in tokens:
+                    if query_token in chunk_tokens:
+                        idf = self.query_tokens[query_token]['idf']
+                        tf = self.query_tokens[query_token]['tf'][str(chunk_id)]
+                        k = 1.2
+                        b = 0.75
+                        dl = self.other_stats['dl'][str(chunk_id)]
+                        avgdl = self.other_stats['avgdl']
+
+                        # print('token:', query_token)
+                        formula1 = f'BM25(D,Q) = IDF(q) * ((TF(q,D) * (k + 1)) / ((TF(q,D) + k * (1 - b + b * (DL(D) / avgdl))))'
+                        formula2 = f'BM25(D,Q) = {idf} * ({tf} * ({k} + 1)) / ({tf} + {k} * (1 - {b} + {b} * ({dl} / {avgdl}))))'
+                        token_score = idf * ((tf * (k + 1)) / (tf + k * (1 - b + b * (dl / avgdl))))
+
+                        chunk_score += token_score
+
+
+                        # print(formula1)
+                        # print(formula2)
+                        # print(f'score of {query_token} in chunk {chunk_id}: {token_score}')
+
+                    ... # for q_token in tokens
+
+                self.scores.append((chunk_id, chunk_score))
+
+        ... # for doc
+        # sorting the scores
+        self.scores = sorted(
+            self.scores,
+            key=lambda item: item[1],
+            reverse=True
+        )
+
+        return self.scores[:top_k]
 
 
 def main():
@@ -223,8 +363,23 @@ def main():
     chunker = Chunker(500, save_dir)
     chunker.chunk_all()
 
-    indexer = Indexer(save_dir)
+    tokenizer = Tokenizer()
+
+    indexer = Indexer(save_dir, tokenizer)
     indexer.load_chunks()
+
+    bm25 = BM25(save_dir, tokenizer)
+
+    query = 'python is a programming language'
+    tokens = bm25.tokenize(query)
+
+    condidate_chunks = bm25.filter_condidate_chunks(tokens)
+    scores = bm25.calc_scores(condidate_chunks, 5)
+
+
+    for cid, s in scores:
+        print(f'score of {cid} is: {s}')
+
 
 
 if __name__ == '__main__':
