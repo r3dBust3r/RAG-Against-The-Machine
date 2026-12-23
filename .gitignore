@@ -13,4 +13,9 @@ wheels/
 # Project files/dirs
 data/raw
 data/processed
+data/output
+datasets_public/
+moulinette
+project_checklist.md
+.excalidraw
 mydata/
