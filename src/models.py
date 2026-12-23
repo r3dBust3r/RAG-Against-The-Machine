@@ -1,11 +1,11 @@
 from pydantic import BaseModel
 from pydantic import Field
-from typing import List
+from typing import List, Dict
 import uuid
 
 
 class MinimalSource(BaseModel):
-    chunk_id: int
+    chunk_id: int | None = None
     file_path: str
     first_character_index: int
     last_character_index: int
@@ -42,6 +42,11 @@ class StudentSearchResults(BaseModel):
 
 
 
+class EvaluationResult(BaseModel):
+    search_results: str
+    ground_truth: str
+    number_of_questions: int
+    scores: Dict[str, float]
 
 
 

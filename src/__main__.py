@@ -2,6 +2,7 @@ from src.chunker import Chunker
 from src.tokenizer import Tokenizer
 from src.indexer import Indexer
 from src.retriever import Retriever
+from src.evaluator import Evaluator
 
 
 def main():
@@ -11,6 +12,9 @@ def main():
 
     dataset_path    = 'datasets_public/public/UnansweredQuestions/dataset_docs_public.json'
     output_dir_path = 'data/output/search_results/'
+
+    student_search_results_path = 'data/output/search_results/dataset_docs_public.json'
+    ground_truth_path = 'datasets_public/public/AnsweredQuestions/dataset_docs_public.json'
 
 
     # 1. chunking
@@ -36,6 +40,9 @@ def main():
     # 5. answer generation
     ...
 
+
+    # 6. evaluation
+    Evaluator(student_search_results_path, ground_truth_path)
 
 
 if __name__ == '__main__':
