@@ -4,12 +4,12 @@
 - [+] indexing              `class Indexer:          def __init__`
 - [+] retrieving            `class Retriever:        def __init__`
 - [ ] answer generation     `class Generator:        def __init__`
-- [ ] evaluation            `class Evaluator:        def __init__`
+- [+] evaluation            `class Evaluator:        def __init__`
 
 
 
 ## Helper classes
-- [ ] managing storage      `class StorageManager:   def __init__`
+- [+] managing storage      `class StorageManager:   def __init__`
 - [ ] managing cli          `class CommandManager    def __init__`
 
 
@@ -21,6 +21,6 @@
 - [+] `src/retriever.py`
 - [+] `src/models.py`
 - [ ] `src/generator.py`
-- [ ] `src/evaluator.py`
+- [+] `src/evaluator.py`
 - [+] `src/storage_manager.py`
 - [ ] `src/command_manager.py`
