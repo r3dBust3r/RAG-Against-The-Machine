@@ -61,7 +61,57 @@ class Chunker:
 
 
     def __chunk_code(self, f_path):
-        ...
+        start = 0
+        minimal_sources = []
+
+        try:
+            with open(f_path, 'r') as f:
+                code_lines = f.readlines()
+
+            chunk = ''
+
+            for line in code_lines:
+                if len(chunk) + len(line) <= self.chunk_size:
+                    chunk += line
+
+                else:
+                    minimal_sources.append(
+                        MinimalSource(
+                            chunk_id=self.chunk_id,
+                            file_path=f_path,
+                            first_character_index=start,
+                            last_character_index=start + len(chunk),
+                        )
+                    )
+
+                    start += len(chunk)
+
+                    chunk = line
+                    self.chunk_id += 1
+
+
+            minimal_sources.append(
+                MinimalSource(
+                    chunk_id=self.chunk_id,
+                    file_path=f_path,
+                    first_character_index=start,
+                    last_character_index=start + len(chunk),
+                )
+            )
+            self.chunk_id += 1
+
+            self.documents.append(
+                DocumentModel(
+                    doc_id=self.doc_id,
+                    file_path=f_path,
+                    minimal_sources=minimal_sources
+                )
+            )
+
+            self.doc_id += 1
+
+        except Exception as e:
+            raise ValueError(f'coudn\'t chunk {f_path}: {e}')
 
 
 
