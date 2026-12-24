@@ -1,4 +1,5 @@
 from src.storage_manager import StorageManager
+from collections import Counter
 import tqdm
 import math
 import os
@@ -37,7 +38,8 @@ class Indexer:
                     # DL
                     self.dl[chunk.chunk_id] = len(chunk_tokens)
 
-                    for token in chunk_tokens:
+                    # TOKEN (DF & TF)
+                    for token, token_tf in Counter(chunk_tokens).items():
                         if token not in self.tokens:
                             self.tokens[token] = {
                                 "id": self.token_id,
@@ -47,16 +49,8 @@ class Indexer:
                             }
                             self.token_id += 1
 
-                    # DF
-                    for token in self.tokens:
-                        if token in chunk_tokens:
-                            self.tokens[token]['df'] += 1
-
-                    # TF
-                    for token in self.tokens:
-                        token_tf = chunk_tokens.count(token)
-                        if token_tf:
-                            self.tokens[token]['tf'][chunk.chunk_id] = token_tf
+                        self.tokens[token]['df'] += 1
+                        self.tokens[token]['tf'][chunk.chunk_id] = token_tf
 
 
         # IDF
