@@ -21,7 +21,7 @@ class Retriever:
         self.query_tokens = {}
 
 
-    def __filter_condidate_chunks(self, query_tokens):
+    def __filter_candidate_chunks(self, query_tokens):
         # Filter indexed query tokens
         self.query_tokens = {
             token: self.tokens[token]
@@ -29,29 +29,29 @@ class Retriever:
             if token in self.tokens
         }
 
-        # Collect condidate chunk IDs
-        condidate_chunks_ids = set()
+        # Collect candidate chunk IDs
+        candidate_chunks_ids = set()
 
         for metadata in self.query_tokens.values():
-            condidate_chunks_ids.update(
+            candidate_chunks_ids.update(
                 int(chunk_id)
                 for chunk_id in metadata['tf'].keys()
             )
 
-        # Match condidate IDs to their actual sources
-        condidate_minimal_sources = []
+        # Match candidate IDs to their actual sources
+        candidate_minimal_sources = []
 
         for doc in self.documents:
             for minimal_source in doc.minimal_sources:
 
-                if minimal_source.chunk_id in condidate_chunks_ids:
-                    condidate_minimal_sources.append(minimal_source)
+                if minimal_source.chunk_id in candidate_chunks_ids:
+                    candidate_minimal_sources.append(minimal_source)
 
-        return condidate_minimal_sources
+        return candidate_minimal_sources
 
 
 
-    def __calc_scores(self, condidate_chunks):
+    def __calc_scores(self, candidate_chunks):
 
         all_scores = []
 
@@ -59,7 +59,7 @@ class Retriever:
         b = 0.75
         avgdl = self.corpus_stats['avgdl']
 
-        for ms in condidate_chunks:
+        for ms in candidate_chunks:
             chunk_id = str(ms.chunk_id)
             dl = self.corpus_stats['dl'][chunk_id]
 
@@ -83,11 +83,11 @@ class Retriever:
         # tokenize the query
         query_tokens = self.tokenizer.tokenize(query)
 
-        # filter condidate chunks only
-        condidate_chunks = self.__filter_condidate_chunks(query_tokens)
+        # filter candidate chunks only
+        candidate_chunks = self.__filter_candidate_chunks(query_tokens)
 
         # calc the scores of the query
-        scores = self.__calc_scores(condidate_chunks)[:top_k]
+        scores = self.__calc_scores(candidate_chunks)[:top_k]
 
         if display:
             for res in scores:
