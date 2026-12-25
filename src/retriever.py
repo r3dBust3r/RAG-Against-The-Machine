@@ -22,77 +22,60 @@ class Retriever:
 
 
     def __filter_condidate_chunks(self, query_tokens):
-            # filter related tokens to the query from tokens.json
-            self.query_tokens = {
-                token: metadata for token, metadata in self.tokens.items()
-                if token in query_tokens
-            }
-    
-            # condidate chunks IDs
-            condidate_chunks_ids = []
-    
-            # keep the tokens available only, ignore unindexed ones
-            query_tokens = [token for token in query_tokens if token in self.tokens]
-    
-            for token in query_tokens:
-                condidate_chunks_ids.extend(
-                    self.query_tokens[token]['tf'].keys()
-                )
-    
-            condidate_chunks_ids = [int(n) for n in condidate_chunks_ids]
-            condidate_chunks_ids = sorted(set(condidate_chunks_ids))
+        # Filter indexed query tokens
+        self.query_tokens = {
+            token: self.tokens[token]
+            for token in query_tokens
+            if token in self.tokens
+        }
 
+        # Collect condidate chunk IDs
+        condidate_chunks_ids = set()
 
-            # match condidate chunks IDs to their acual sources
-            condidate_minimal_sources = []
+        for metadata in self.query_tokens.values():
+            condidate_chunks_ids.update(
+                int(chunk_id)
+                for chunk_id in metadata['tf'].keys()
+            )
 
-            for doc in self.documents:
-                for minimal_source in doc.minimal_sources:
-                    if minimal_source.chunk_id in condidate_chunks_ids:
-                        condidate_minimal_sources.append(
-                            minimal_source
-                        )
+        # Match condidate IDs to their actual sources
+        condidate_minimal_sources = []
 
-            return condidate_minimal_sources
+        for doc in self.documents:
+            for minimal_source in doc.minimal_sources:
+
+                if minimal_source.chunk_id in condidate_chunks_ids:
+                    condidate_minimal_sources.append(minimal_source)
+
+        return condidate_minimal_sources
 
 
 
     def __calc_scores(self, condidate_chunks):
+
         all_scores = []
-        query_tokens = self.query_tokens.keys()
 
         k = 1.2
         b = 0.75
         avgdl = self.corpus_stats['avgdl']
 
         for ms in condidate_chunks:
-            chunk_content = ''
-
-            with open(ms.file_path, 'r') as f:
-                chunk_content = f.read()[ms.first_character_index:ms.last_character_index]
+            chunk_id = str(ms.chunk_id)
+            dl = self.corpus_stats['dl'][chunk_id]
 
             chunk_score = 0
-            chunk_id = ms.chunk_id
-            chunk_tokens = self.tokenizer.tokenize(chunk_content)
 
-            dl = self.corpus_stats['dl'][str(chunk_id)]
+            for q_token, metadata in self.query_tokens.items():
+                tf = metadata['tf'].get(chunk_id, 0)
+                if tf == 0: continue
 
-            for q_token in query_tokens:
-                if q_token in chunk_tokens:
-                    idf = self.query_tokens[q_token]['idf']
-                    tf = self.query_tokens[q_token]['tf'][str(chunk_id)]
-
-                    token_score = idf * ((tf * (k + 1)) / (tf + k * (1 - b + b * (dl / avgdl))))
-
-                    chunk_score += token_score
-
+                idf = metadata['idf']
+                token_score = idf * ((tf * (k + 1)) / (tf + k * (1 - b + b * (dl / avgdl))))
+                chunk_score += token_score
 
             all_scores.append((ms, chunk_score))
 
-
-        all_scores = sorted(all_scores, key=lambda item: item[1], reverse=True)
-        return all_scores
-
+        return sorted(all_scores, key=lambda item: item[1], reverse=True)
 
 
 
