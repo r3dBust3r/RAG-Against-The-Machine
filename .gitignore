@@ -15,6 +15,7 @@ data/raw
 data/processed
 data/output
 datasets_public/
+datasets_private/
 moulinette
 .excalidraw
 mydata/

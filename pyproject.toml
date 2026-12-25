@@ -5,6 +5,7 @@ description = "rag against the machine"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "fire>=0.7.1",
     "pydantic>=2.14.4",
     "tqdm>=4.70.2",
 ]
