@@ -2,6 +2,24 @@ run:
 	@uv run -m src
 
 
+install:
+	@uv sync
+
+
+debug:
+	@uv run -m pdb -m src
+
+
+lint:
+	@uv run -m flake8 src
+	@uv run -m mypy src \
+		--warn-return-any \
+		--warn-unused-ignores \
+		--ignore-missing-imports \
+		--disallow-untyped-defs \
+		--check-untyped-defs
+
+
 index:
 	@uv run -m src index
 
@@ -9,8 +27,8 @@ index:
 search_dataset:
 	@uv run -m src search_dataset \
 		--dataset_path "datasets_public/public/UnansweredQuestions/dataset_docs_public.json" \
-		--k 5 \
-		--save_directory "data/output/"
+		--save_directory "data/output/" \
+		--k 5
 
 
 answer_dataset:
