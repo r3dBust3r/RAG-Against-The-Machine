@@ -53,6 +53,14 @@ class StorageManager:
 
 
 
+    def save_student_search_answers(student_answers, file_path):
+        StorageManager.save_json(
+            student_answers.model_dump(),
+            file_path
+        )
+
+
+
     def load_student_search_res(file_path):
         try:
             with open(file_path, 'r') as f:

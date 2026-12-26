@@ -3,36 +3,7 @@ from src.chunker import Chunker
 from src.tokenizer import Tokenizer
 from src.retriever import Retriever
 from src.evaluator import Evaluator
-
-
-"""
-    - TODO [+] index -max_chunk_size <int>
-    Ingest data/raw/ and build the index under data/processed/.
-
-
-    - TODO [+] search <query> -k <int>
-    Return the top-k sources for a single query.
-
-
-    - TODO [+] search_dataset -dataset_path <path> -k <int> -save_directory <dir>
-    Run search over a whole dataset and write a StudentSearchResults JSON file.
-
-
-    - TODO [ ] answer <query> -k <int>
-    Answer a single query using the retrieved context.
-
-
-    - TODO [ ] answer_dataset -student_search_results_path <path> -save_directory <dir>
-    Generate answers for a dataset, producing a StudentSearchResultsAndAnswer
-
-
-    JSON file.
-    - TODO [+] evaluate -student_search_results_path <path> -dataset_path <path>
-    Report your own recall@k against a ground-truth dataset, for your own testing.
-
-
-    - TODO [ ] params validation
-"""
+from src.generator import AnswerGenerator
 
 
 class CommandManager:
@@ -60,12 +31,14 @@ class CommandManager:
         retriever.retrieve_dataset(dataset_path, save_directory, k)
 
 
-    def answer(self):
-        ...
+    def answer(self, query: str, k: int = 5):
+        generator = AnswerGenerator()
+        generator.answer(query, k, display=True)
 
 
-    def answer_dataset(self):
-        ...
+    def answer_dataset(self, student_search_results_path: str, save_directory: str):
+        generator = AnswerGenerator()
+        generator.answer_dataset(student_search_results_path, save_directory)
 
 
     def evaluate(self, student_search_results_path: str, dataset_path: str):

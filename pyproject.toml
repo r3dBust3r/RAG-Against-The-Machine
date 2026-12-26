@@ -5,9 +5,12 @@ description = "rag against the machine"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "accelerate>=1.15.0",
     "fire>=0.7.1",
     "pydantic>=2.14.4",
+    "torch>=2.14.1",
     "tqdm>=4.70.2",
+    "transformers>=5.20.2",
 ]
 
 [project.scripts]

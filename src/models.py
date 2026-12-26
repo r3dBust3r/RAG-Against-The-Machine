@@ -50,22 +50,18 @@ class EvaluationResult(BaseModel):
 
 
 
+class MinimalAnswer(MinimalSearchResults):
+    answer: str
 
-# ----------- MINE -------------
+
+
+class StudentSearchResultsAndAnswer(BaseModel):
+    search_results: List[MinimalAnswer]
+    k: int
+
+
 
 class DocumentModel(BaseModel):
     doc_id: int
     file_path: str
     minimal_sources: List[MinimalSource]
-
-
-
-
-# class MinimalSource: ...
-# class UnansweredQuestion: ...
-# class AnsweredQuestion: ...
-# class RagDataset: ...
-# class MinimalSearchResults: ...
-# class MinimalAnswer: ...
-# class StudentSearchResults: ...
-# class StudentSearchResultsAndAnswer: ...
