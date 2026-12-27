@@ -11,11 +11,9 @@ class MinimalSource(BaseModel):
     last_character_index: int
 
 
-
 class UnansweredQuestion(BaseModel):
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     question: str
-
 
 
 class AnsweredQuestion(UnansweredQuestion):
@@ -23,10 +21,8 @@ class AnsweredQuestion(UnansweredQuestion):
     answer: str
 
 
-
 class RagDataset(BaseModel):
     rag_questions: List[AnsweredQuestion | UnansweredQuestion]
-
 
 
 class MinimalSearchResults(BaseModel):
@@ -35,11 +31,9 @@ class MinimalSearchResults(BaseModel):
     retrieved_sources: List[MinimalSource]
 
 
-
 class StudentSearchResults(BaseModel):
     search_results: List[MinimalSearchResults]
     k: int
-
 
 
 class EvaluationResult(BaseModel):
@@ -49,16 +43,13 @@ class EvaluationResult(BaseModel):
     scores: Dict[str, float]
 
 
-
 class MinimalAnswer(MinimalSearchResults):
     answer: str
-
 
 
 class StudentSearchResultsAndAnswer(BaseModel):
     search_results: List[MinimalAnswer]
     k: int
-
 
 
 class DocumentModel(BaseModel):

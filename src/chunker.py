@@ -2,25 +2,28 @@ from src.models import DocumentModel
 from src.models import MinimalSource
 from src.storage_manager import StorageManager
 import os
-import json
 
 
 class Chunker:
-    def __init__(self, chunk_size, save_dir, raw_data_path):
+    def __init__(
+            self,
+            chunk_size: int,
+            save_dir: str,
+            raw_data_path: str
+    ) -> None:
         self.chunk_size = chunk_size
         self.save_dir = save_dir
         self.raw_data_path = raw_data_path
         self.chunk_id = 1
         self.doc_id = 1
-        self.documents = []
-        self.processing_files = {
+        self.documents: list[DocumentModel] = []
+        self.processing_files: dict[str, list[str]] = {
             'txt': [],
             'md': [],
             'py': [],
         }
 
-
-    def __chunk_text(self, f_path):
+    def __chunk_text(self, f_path: str) -> None:
         start = 0
         minimal_sources = []
         try:
@@ -44,7 +47,6 @@ class Chunker:
                     chunk = f_content[start: start + self.chunk_size]
                     self.chunk_id += 1
 
-
                 self.documents.append(
                     DocumentModel(
                         doc_id=self.doc_id,
@@ -58,9 +60,7 @@ class Chunker:
         except Exception as e:
             raise ValueError(f'coudn\'t chunk {f_path}: {e}')
 
-
-
-    def __chunk_code(self, f_path):
+    def __chunk_code(self, f_path: str) -> None:
         start = 0
         minimal_sources = []
 
@@ -89,7 +89,6 @@ class Chunker:
                     chunk = line
                     self.chunk_id += 1
 
-
             minimal_sources.append(
                 MinimalSource(
                     chunk_id=self.chunk_id,
@@ -113,9 +112,7 @@ class Chunker:
         except Exception as e:
             raise ValueError(f'coudn\'t chunk {f_path}: {e}')
 
-
-
-    def chunk_all(self):
+    def chunk_all(self) -> None:
         for root, _, files in os.walk(self.raw_data_path):
             for f in files:
                 f_path = os.path.join(root, f)
@@ -124,7 +121,6 @@ class Chunker:
                 if f_ext in self.processing_files:
                     self.processing_files[f_ext].append(f_path)
 
-
         for f_type, files in self.processing_files.items():
             for f_path in files:
                 if f_type == 'py':
@@ -132,7 +128,6 @@ class Chunker:
 
                 elif f_type in ['txt', 'md']:
                     self.__chunk_text(f_path)
-
 
         StorageManager.save_documents(
             self.documents,

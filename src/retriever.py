@@ -1,27 +1,34 @@
-from src.models import UnansweredQuestion
+from src.models import MinimalSource
 from src.models import MinimalSearchResults
 from src.models import StudentSearchResults
 from src.storage_manager import StorageManager
+from src.tokenizer import Tokenizer
+from typing import Any, Dict, List, Set, Tuple
 import tqdm
-import json
 import os
 
 
-
-
 class Retriever:
-    def __init__(self, save_dir, tokenizer):
+    def __init__(self, save_dir: str, tokenizer: Tokenizer) -> None:
         self.save_dir = save_dir
         self.tokenizer = tokenizer
 
-        self.tokens = StorageManager.load_json(os.path.join(save_dir, 'tokens.json'))
-        self.corpus_stats = StorageManager.load_json(os.path.join(save_dir, 'corpus_stats.json'))
-        self.documents = StorageManager.load_documents(os.path.join(save_dir, 'documents.json'))
+        self.tokens: Dict[str, Any] = StorageManager.load_json(
+            os.path.join(save_dir, 'tokens.json')
+        )
+        self.corpus_stats: Dict[str, Any] = StorageManager.load_json(
+            os.path.join(save_dir, 'corpus_stats.json')
+        )
+        self.documents = StorageManager.load_documents(
+            os.path.join(save_dir, 'documents.json')
+        )
 
-        self.query_tokens = {}
+        self.query_tokens: Dict[str, Any] = {}
 
-
-    def __filter_candidate_chunks(self, query_tokens):
+    def __filter_candidate_chunks(
+            self,
+            query_tokens: List[str]
+    ) -> List[MinimalSource]:
         # Filter indexed query tokens
         self.query_tokens = {
             token: self.tokens[token]
@@ -30,7 +37,7 @@ class Retriever:
         }
 
         # Collect candidate chunk IDs
-        candidate_chunks_ids = set()
+        candidate_chunks_ids: Set[int] = set()
 
         for metadata in self.query_tokens.values():
             candidate_chunks_ids.update(
@@ -49,9 +56,10 @@ class Retriever:
 
         return candidate_minimal_sources
 
-
-
-    def __calc_scores(self, candidate_chunks):
+    def __calc_scores(
+            self,
+            candidate_chunks: List[MinimalSource]
+    ) -> List[Tuple[MinimalSource, float]]:
 
         all_scores = []
 
@@ -65,21 +73,28 @@ class Retriever:
 
             chunk_score = 0
 
-            for q_token, metadata in self.query_tokens.items():
+            for _, metadata in self.query_tokens.items():
                 tf = metadata['tf'].get(chunk_id, 0)
-                if tf == 0: continue
+                if tf == 0:
+                    continue
 
                 idf = metadata['idf']
-                token_score = idf * ((tf * (k + 1)) / (tf + k * (1 - b + b * (dl / avgdl))))
+                token_score = idf * (
+                    (tf * (k + 1)) /
+                    (tf + k * (1 - b + b * (dl / avgdl)))
+                )
                 chunk_score += token_score
 
             all_scores.append((ms, chunk_score))
 
         return sorted(all_scores, key=lambda item: item[1], reverse=True)
 
-
-
-    def retrieve_one(self, query, top_k, display=False):
+    def retrieve_one(
+            self,
+            query: str,
+            top_k: int,
+            display: bool = False
+    ) -> List[Tuple[MinimalSource, float]]:
         # tokenize the query
         query_tokens = self.tokenizer.tokenize(query)
 
@@ -92,14 +107,17 @@ class Retriever:
         if display:
             for res in scores:
                 ms, score = res
-                chunk_range = f'[{ms.first_character_index}:{ms.last_character_index}]'
-                print(f'{score:<22}{chunk_range:<15}{ms.file_path}')
+                ch = f'[{ms.first_character_index}:{ms.last_character_index}]'
+                print(f'{score:<22}{ch:<15}{ms.file_path}')
 
         return scores
 
-
-
-    def retrieve_dataset(self, dataset_path, output_dir_path, top_k):
+    def retrieve_dataset(
+            self,
+            dataset_path: str,
+            output_dir_path: str,
+            top_k: int
+    ) -> None:
         dataset = StorageManager.load_dataset(dataset_path)
 
         student_search_results = StudentSearchResults(
@@ -107,9 +125,9 @@ class Retriever:
             k=top_k
         )
 
-        for question in tqdm.tqdm(dataset, desc=f'Searching the dataset'):
-            retrieved_sources = self.retrieve_one(question.question, top_k) 
-            retrieved_sources = [ret_src[0] for ret_src in retrieved_sources]
+        for question in tqdm.tqdm(dataset, desc='Searching the dataset'):
+            retrieved_scores = self.retrieve_one(question.question, top_k)
+            retrieved_sources = [ret_src[0] for ret_src in retrieved_scores]
 
             minimal_search_results = MinimalSearchResults(
                 question_id=question.question_id,
@@ -117,8 +135,16 @@ class Retriever:
                 retrieved_sources=retrieved_sources
             )
 
-            student_search_results.search_results.append(minimal_search_results)
+            student_search_results.search_results.append(
+                minimal_search_results
+            )
 
+        output_file_path = os.path.join(
+            output_dir_path,
+            os.path.basename(dataset_path)
+        )
 
-        output_file_path = os.path.join(output_dir_path, os.path.basename(dataset_path))
-        StorageManager.save_student_search_results(student_search_results, output_file_path)
+        StorageManager.save_student_search_results(
+            student_search_results,
+            output_file_path
+        )

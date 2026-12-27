@@ -8,14 +8,14 @@ from src.tokenizer import Tokenizer
 from src.storage_manager import StorageManager
 from src.models import StudentSearchResultsAndAnswer
 from src.models import MinimalAnswer
+from src.models import MinimalSource
 
 import tqdm
 import os
 
 
-
 class AnswerGenerator:
-    def __init__(self):
+    def __init__(self) -> None:
         self.retriever = Retriever('data/processed/', Tokenizer())
         self.model_name = 'Qwen/Qwen3-0.6B'
 
@@ -30,9 +30,7 @@ class AnswerGenerator:
 
         self.model.eval()
 
-
-
-    def __generate(self, query: str, context_content: str):
+    def __generate(self, query: str, context_content: str) -> str:
         messages = [
             {
                 'role': 'system',
@@ -65,7 +63,7 @@ class AnswerGenerator:
         ).to(self.model.device)
 
         with inference_mode():
-            generated_ids = self.model.generate(
+            generated_ids = self.model.generate(  # type: ignore[misc]
                 **model_inputs,
                 max_new_tokens=300,
                 do_sample=False,
@@ -77,24 +75,30 @@ class AnswerGenerator:
             model_inputs.input_ids.shape[1]:
         ]
 
-        answer = self.tokenizer.decode(output_ids, skip_special_tokens=True)
+        answer = str(
+            self.tokenizer.decode(output_ids, skip_special_tokens=True)
+        )
         return answer.strip()
 
-
-
-
-    def answer(self, query: str, k: int, minimal_sources = [], display: bool = False):
+    def answer(
+        self,
+        query: str,
+        k: int,
+        minimal_sources: list[MinimalSource] = [],
+        display: bool = False
+    ) -> str:
         if not minimal_sources:
-            minimal_sources = self.retriever.retrieve_one(query, k)
-            minimal_sources = [ms[0] for ms in minimal_sources]
+            retrieved = self.retriever.retrieve_one(query, k)
+            minimal_sources = [ms[0] for ms in retrieved]
 
         context_content = ''
 
         for ms in minimal_sources:
             with open(ms.file_path, 'r') as f:
-                chunk_content = f.read()[ms.first_character_index:ms.last_character_index]
+                chunk_content = f.read()[
+                    ms.first_character_index:ms.last_character_index
+                ]
                 context_content += f'{chunk_content}\n\n'
-
 
         answer = self.__generate(query, context_content)
 
@@ -104,10 +108,14 @@ class AnswerGenerator:
 
         return answer
 
-
-
-    def answer_dataset(self, student_search_results_path: str, save_directory: str):
-        student_search_results = StorageManager.load_student_search_res(student_search_results_path)
+    def answer_dataset(
+            self,
+            student_search_results_path: str,
+            save_directory: str
+    ) -> None:
+        student_search_results = StorageManager.load_student_search_res(
+            student_search_results_path
+        )
         k = student_search_results.k
 
         student_answers = StudentSearchResultsAndAnswer(
@@ -115,7 +123,10 @@ class AnswerGenerator:
             k=k
         )
 
-        for search_result in tqdm.tqdm(student_search_results.search_results, desc='Generating answers'):
+        for search_result in tqdm.tqdm(
+            student_search_results.search_results,
+            desc='Generating answers'
+        ):
             question = search_result.question
             minimal_sources = search_result.retrieved_sources
             answer = self.answer(question, k, minimal_sources)
@@ -129,5 +140,11 @@ class AnswerGenerator:
                 )
             )
 
-        output_file = os.path.join(save_directory, os.path.basename(student_search_results_path))
-        StorageManager.save_student_search_answers(student_answers, output_file)
+        output_file = os.path.join(
+            save_directory,
+            os.path.basename(student_search_results_path)
+        )
+        StorageManager.save_student_search_answers(
+            student_answers,
+            output_file
+        )
