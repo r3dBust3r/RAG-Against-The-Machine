@@ -20,6 +20,10 @@ lint:
 		--check-untyped-defs
 
 
+api:
+	@uv run -m uvicorn src.api:app --reload 
+
+
 index:
 	@uv run -m src index
 
