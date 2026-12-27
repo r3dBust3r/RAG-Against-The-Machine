@@ -1,14 +1,21 @@
+from typing import List
 import re
 
 
 class Tokenizer:
-    def __init__(self) -> None:
-        pass
+    def tokenize(self, content: str) -> List[str]:
 
-    def tokenize(self, content: str) -> list[str]:
-        tokens = re.split(
-            r"[\s~!@#$%^&*()\\=+\[\]{}:;\",.<>?/`_-]",
-            content.lower()
+        # Extract compound words
+        compound_words = re.findall(
+            r"\b[a-zA-Z0-9]+[_-][a-zA-Z0-9]+\b"
+            r"|\b[a-z]+[A-Z][a-zA-Z0-9]*\b",
+            content
         )
-        tokens = [t for t in tokens if t]
+
+        # Split original content
+        tokens = re.findall(r"[a-zA-Z0-9]+", content.lower())
+
+        # Add compound words in lowercase
+        tokens.extend(word.lower() for word in compound_words)
+
         return tokens

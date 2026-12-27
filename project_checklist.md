@@ -28,21 +28,21 @@
 
 ## Project checklist
 - [ ] Error Handeling
-- [ ] Flake
-- [ ] Mypy
+- [*] Flake
+- [*] Mypy
 - [ ] Readme
 - [ ] Theory
 - [ ] CLI Params Validation
 
 
 ## Bonus
-- [ ] Local HTTP API
+- [+] Local HTTP API
 - [ ] Caching
 - [ ] Incremental Indexing
 
 
 ## Things I must do
-- [ ] Testing the Private Dataset
+- [+] Benchmarking the dataset
 - [ ] Take a Look into the Correction Sheet
 - [ ] Read the Subject
 - [ ] Check if all Data Models have been Implemented and Used
