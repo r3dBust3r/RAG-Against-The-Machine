@@ -85,7 +85,7 @@ class Evaluator:
 
     def __calc_iou(self, s1: int, e1: int, s2: int, e2: int) -> float:
         intsec = min(e1, e2) - max(s1, s2)
-        union = (e1 - s1) + (e2 - s2)
+        union = (e1 - s1) + (e2 - s2) - intsec
 
         if intsec <= 0 or union <= 0:
             return 0.0
