@@ -9,13 +9,8 @@ wheels/
 # Virtual environments
 .venv
 
-
 # Project files/dirs
-data/raw
 data/processed
 data/output
-datasets_public/
-datasets_private/
 moulinette
 .excalidraw
-mydata/

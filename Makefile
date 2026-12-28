@@ -107,4 +107,8 @@ benchmark_all_dataset: index docs_public docs_private code_public code_private
 
 clean:
 	@find src -type d -name "__pycache__" -exec rm -rf {} +
-	@find src -type d -name ".mypy_cache" -exec rm -rf {} +
+	@find . -type d -name ".mypy_cache" -exec rm -rf {} +
+
+
+fclean: clean
+	@rm -rf data/output/ data/processed/
